@@ -174,50 +174,29 @@ async function getMainTextSample(page) {
 async function switchBuySellToDiscussionIfNeeded(page, group, config, log) {
   if (!config.preferBuySellDiscussion) return false;
 
-  const currentUrl = page.url();
-  if (/\/buy_sell_discussion\b/i.test(currentUrl)) {
+  const alreadyHasComposer = Boolean(await findComposerTrigger(page));
+  const hasSellBtn = await page
+    .locator('div[role="main"] div[role="button"], div[role="main"] button')
+    .filter({ hasText: /^(Bán gì đó|Sell Something)$/i })
+    .first()
+    .isVisible()
+    .catch(() => false);
+
+  if (alreadyHasComposer && !hasSellBtn) {
     return false;
   }
 
-  // Case 1: Explicit /buy_sell_discussion tab link (standard Facebook Buy & Sell groups)
-  const buySellDiscussionTab = page
-    .locator('a[href*="/buy_sell_discussion"]')
-    .first();
-
-  if (await buySellDiscussionTab.isVisible({ timeout: 1500 }).catch(() => false)) {
-    const selected = await buySellDiscussionTab.getAttribute('aria-selected').catch(() => null);
-    if (selected !== 'true') {
-      log('🔄 Phat hien nhom Mua ban -> chuyen sang tab "Thao luan"...');
-      const href = await buySellDiscussionTab.getAttribute('href').catch(() => null);
-      try {
-        await buySellDiscussionTab.click({ timeout: 5000 });
-      } catch {
-        if (href) {
-          const target = new URL(href, 'https://www.facebook.com').toString();
-          await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 });
-        }
-      }
-      await sleep(2500);
-      return true;
-    }
-  }
-
-  // Case 2: Page shows "Ban gi do" / "Sell Something" or "Mua va ban" / "Buy and sell" tab
-  const mainSample = await getMainTextSample(page);
-  const looksLikeBuySell = /bán gì đó|sell something|mua và bán|buy and sell|bài niêm yết|for sale/i.test(
-    mainSample
-  );
-  if (!looksLikeBuySell) return false;
-
-  const tabs = page.locator('a[role="tab"], div[role="tab"]');
+  // Always match the tab by exact visible label "Thảo luận" / "Discussion"
+  // (NEVER click /buy_sell_discussion blindly because Facebook uses that URL for "Mua và bán" on many groups!)
+  const tabs = page.locator('a[role="tab"], div[role="tab"], div[role="tablist"] a');
   const tabCount = await tabs.count().catch(() => 0);
-  for (let i = 0; i < Math.min(tabCount, 20); i += 1) {
+  for (let i = 0; i < Math.min(tabCount, 25); i += 1) {
     const tab = tabs.nth(i);
     if (!(await tab.isVisible().catch(() => false))) continue;
     const text = ((await tab.innerText().catch(() => '')) || '').trim();
     if (/^(thảo luận|discussion)$/i.test(text)) {
       const selected = await tab.getAttribute('aria-selected').catch(() => null);
-      if (selected !== 'true') {
+      if (selected !== 'true' || hasSellBtn || !alreadyHasComposer) {
         log('🔄 Phat hien nhom Mua ban -> bam chuyen tab "Thao luan"...');
         await tab.click({ timeout: 5000 }).catch(() => {});
         await sleep(2500);

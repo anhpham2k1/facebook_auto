@@ -1229,8 +1229,8 @@ async function runCampaign() {
           }
 
           if (result?.status === 'redirect_discussion' && attempt === 1) {
-            appendLog('🔄 Nhóm Mua bán → chuyển thẳng sang trang Thảo luận...', 'info');
-            targetUrl = result.discussionUrl || `${group.url.replace(/\/+$/, '')}/buy_sell_discussion`;
+            appendLog('🔄 Nhóm Mua bán → chuyển thẳng sang tab Thảo luận...', 'info');
+            targetUrl = result.discussionUrl || group.url;
             continue;
           }
 

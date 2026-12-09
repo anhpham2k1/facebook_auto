@@ -159,62 +159,76 @@
   }
 
   function findDiscussionTab() {
-    // 1. Direct Buy & Sell discussion tab link
-    const buySellLink = document.querySelector('a[href*="/buy_sell_discussion"]');
-    if (buySellLink && isVisible(buySellLink)) {
-      return buySellLink;
-    }
+    // Always match by visible label text ("Thảo luận" / "Discussion"), NEVER by /buy_sell_discussion URL
+    // because Facebook uses /buy_sell_discussion for "Mua và bán" on many groups!
+    const selectors = [
+      'a[role="tab"], div[role="tab"], div[role="tablist"] a',
+      'div[role="main"] a, div[role="navigation"] a',
+    ];
 
-    // 2. Group header navigation tab labeled "Thảo luận" / "Discussion"
-    const candidates = Array.from(
-      document.querySelectorAll('a[role="tab"], div[role="tab"], div[role="tablist"] a, div[role="navigation"] a')
-    );
-    for (const tab of candidates) {
-      if (!isVisible(tab)) continue;
-      if (tab.closest('[role="complementary"]')) continue;
-      const rect = tab.getBoundingClientRect();
-      if (rect.top > 700) continue;
+    for (const sel of selectors) {
+      const candidates = Array.from(document.querySelectorAll(sel));
+      for (const tab of candidates) {
+        if (!isVisible(tab)) continue;
+        if (tab.closest('[role="complementary"]')) continue;
+        const rect = tab.getBoundingClientRect();
+        if (rect.top < 0 || rect.top > 900) continue;
 
-      const txt = (tab.innerText || '').trim().replace(/\s+/g, ' ');
-      if (/^(thảo luận|discussion)$/i.test(txt)) {
-        return tab;
+        const txt = (tab.innerText || '').trim().replace(/\s+/g, ' ');
+        if (/^(thảo luận|discussion)$/i.test(txt)) {
+          return tab;
+        }
       }
     }
     return null;
+  }
+
+  function hasSellSomethingComposer() {
+    const main = document.querySelector('div[role="main"]') || document.body;
+    const buttons = Array.from(main.querySelectorAll('div[role="button"], button'));
+    for (const btn of buttons) {
+      if (!isVisible(btn)) continue;
+      if (btn.closest('[role="complementary"]')) continue;
+      const rect = btn.getBoundingClientRect();
+      if (rect.top > 1000) continue;
+      const txt = (btn.innerText || '').trim().replace(/\s+/g, ' ');
+      if (/^(bán gì đó|sell something)$/i.test(txt)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function isTabSelected(tabEl) {
     if (!tabEl) return false;
     if (tabEl.getAttribute('aria-selected') === 'true') return true;
     if (tabEl.getAttribute('aria-current') === 'page') return true;
-    const href = tabEl.getAttribute('href') || '';
-    if (href && /\/buy_sell_discussion\b/i.test(href) && /\/buy_sell_discussion\b/i.test(location.href)) {
-      return true;
-    }
     return false;
   }
 
   async function switchToDiscussionTabIfNeeded(preferDiscussion) {
     if (!preferDiscussion) return false;
-    if (/\/buy_sell_discussion\b/i.test(location.href)) return false;
+
+    const alreadyHasComposer = Boolean(findComposerTrigger());
+    const onSellView = hasSellSomethingComposer();
+
+    // If we already see a normal Discussion composer and NOT the Sell Something bar, stay put!
+    if (alreadyHasComposer && !onSellView) {
+      return false;
+    }
 
     const discussionTab = findDiscussionTab();
-    if (discussionTab && !isTabSelected(discussionTab)) {
-      // If it's a Buy & Sell discussion tab OR we see Buy & Sell / non-Discussion landing (About/Featured/Buy&Sell)
-      const href = discussionTab.getAttribute('href') || '';
-      const mainSample = getMainTextSample();
-      const hasBuySellCue =
-        /\/buy_sell_discussion\b/i.test(href) ||
-        /bán gì đó|sell something|mua và bán|buy and sell|bài niêm yết|for sale/i.test(mainSample);
-      const hasComposerAlready = Boolean(findComposerTrigger());
+    if (!discussionTab) {
+      return false;
+    }
 
-      if (hasBuySellCue || !hasComposerAlready) {
-        discussionTab.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        await sleep(randomInt(300, 600));
-        discussionTab.click();
-        await sleep(2500);
-        return true;
-      }
+    // Click "Thảo luận" if it's not selected OR we're currently stuck on the "Bán gì đó" view
+    if (!isTabSelected(discussionTab) || onSellView || !alreadyHasComposer) {
+      discussionTab.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      await sleep(randomInt(300, 600));
+      discussionTab.click();
+      await sleep(2500);
+      return true;
     }
 
     return false;
@@ -664,8 +678,11 @@
       const trigger = findComposerTrigger();
       if (trigger) return { kind: 'composer', trigger };
       if (allowDiscussionTabShortcut) {
+        if (hasSellSomethingComposer() && findDiscussionTab()) {
+          return { kind: 'discussion_tab' };
+        }
         const discTab = findDiscussionTab();
-        if (discTab && !isTabSelected(discTab)) {
+        if (discTab && !isTabSelected(discTab) && !findComposerTrigger()) {
           return { kind: 'discussion_tab' };
         }
       }
@@ -801,13 +818,19 @@
     // Safeguard: if Buy & Sell listing form opened instead of Discussion composer
     if (preferBuySellDiscussion && isBuySellListingDialog(dialog)) {
       await dismissDialogSafely();
+      const discTab = findDiscussionTab();
+      const discHref = discTab?.getAttribute('href');
       const baseMatch = location.href.match(/(https?:\/\/[^/]+\/groups\/[^/?#]+)/i);
-      const discussionUrl = baseMatch ? `${baseMatch[1]}/buy_sell_discussion` : null;
+      const discussionUrl = discHref
+        ? new URL(discHref, location.origin).toString()
+        : baseMatch
+          ? `${baseMatch[1]}/`
+          : null;
       return {
         status: 'redirect_discussion',
         groupName,
         discussionUrl,
-        note: 'Mở nhầm form bán hàng → chuyển sang trang Thảo luận.',
+        note: 'Mở nhầm form bán hàng → chuyển sang tab Thảo luận.',
       };
     }
 

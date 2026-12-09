@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Trợ Lý Đăng Bài Nhóm Facebook",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Hỗ trợ đăng bài (giữ nguyên emoji, xuống dòng, nhiều ảnh) lần lượt từng nhóm Facebook trên 1 tab Chrome, kèm đồng bộ link nhóm từ Bot Telegram.",
   "permissions": [
     "sidePanel",
