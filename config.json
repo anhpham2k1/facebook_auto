@@ -1,0 +1,20 @@
+{
+  "cdpUrl": "http://127.0.0.1:9222",
+  "postFile": "post.txt",
+  "groupsFile": "groups.txt",
+  "imagesDir": "images",
+  "delayMinSeconds": 90,
+  "delayMaxSeconds": 180,
+  "actionDelayMinMs": 600,
+  "actionDelayMaxMs": 1400,
+  "longBreakEvery": 0,
+  "longBreakMinSeconds": 300,
+  "longBreakMaxSeconds": 420,
+  "uploadTimeoutSeconds": 90,
+  "postSubmitTimeoutSeconds": 35,
+  "skipPostedGroups": true,
+  "preferBuySellDiscussion": true,
+  "dryRun": false,
+  "stopOnRateLimit": true,
+  "saveErrorScreenshots": true
+}

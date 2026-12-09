@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trợ Lý Đăng Bài Nhóm Facebook</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <img src="icons/icon48.png" alt="Logo" class="logo" />
+        <div>
+          <h1>Đăng Bài Nhóm FB</h1>
+          <div class="subtitle">1 tab duy nhất · giữ nguyên emoji &amp; ảnh</div>
+        </div>
+      </div>
+      <span id="statusBadge" class="badge badge-idle">Sẵn sàng</span>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="content" type="button">1. Bài &amp; Ảnh</button>
+      <button class="tab-btn" data-tab="groups" type="button">2. Nhóm &amp; Cài đặt</button>
+      <button class="tab-btn" data-tab="run" type="button">3. Chạy &amp; Log</button>
+    </nav>
+
+    <!-- Main Scrollable Body -->
+    <main class="main">
+      <!-- TAB 1: POST CONTENT & IMAGES -->
+      <section id="tab-content" class="tab-panel active">
+        <div class="card">
+          <label class="section-label">Chế độ đăng bài</label>
+          <div class="mode-grid">
+            <label class="mode-option">
+              <input type="radio" name="runMode" value="assisted" checked />
+              <div class="mode-box">
+                <div class="mode-title">Hỗ trợ (Bán tự động)</div>
+                <div class="mode-desc">Tự vào nhóm, điền bài + ảnh rồi dừng để bạn kiểm tra &amp; tự bấm Đăng. An toàn nhất.</div>
+              </div>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="runMode" value="auto" />
+              <div class="mode-box">
+                <div class="mode-title">Tự động chậm rãi</div>
+                <div class="mode-desc">Tự lướt nhẹ, điền bài + ảnh, bấm Đăng và giãn cách ngẫu nhiên sang nhóm tiếp theo.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <label for="postText" class="section-label">Nội dung bài viết</label>
+            <div class="btn-group-inline">
+              <button id="btnLoadSample" class="btn-link" type="button" title="Nạp lại mẫu bài Mazda">Nạp mẫu</button>
+              <button id="btnPreviewPost" class="btn-link" type="button">Xem trước</button>
+            </div>
+          </div>
+
+          <div class="template-bar">
+            <select id="templateSelect" class="template-select" title="Chọn mẫu bài viết"></select>
+            <button id="btnAddTemplate" class="btn-outline" type="button" title="Tạo mẫu bài viết mới">+ Mẫu</button>
+            <button id="btnRenameTemplate" class="btn-outline" type="button" title="Đổi tên mẫu hiện tại">Tên</button>
+            <button id="btnDeleteTemplate" class="btn-outline danger" type="button" title="Xóa mẫu hiện tại">Xóa</button>
+          </div>
+
+          <textarea
+            id="postText"
+            rows="10"
+            placeholder="Nhập nội dung bài viết (hỗ trợ emoji, xuống dòng trống và spintax {A|B})..."
+          ></textarea>
+          <div class="helper-row">
+            <span id="charCount">0 ký tự · 0 dòng</span>
+            <span class="hint">Spintax: <code>{Chào anh em|Chào cả nhà}</code></span>
+          </div>
+          <label class="checkbox-item">
+            <input id="optRotateTemplates" type="checkbox" />
+            <span>Tự xoay vòng giữa các mẫu bài đã lưu (khi có từ 2 mẫu trở lên)</span>
+          </label>
+          <div id="previewBox" class="preview-box hidden">
+            <div class="row-between">
+              <strong>Bản xem trước (giữ nguyên emoji &amp; khoảng trống):</strong>
+              <button id="btnClosePreview" class="btn-link" type="button">Đóng</button>
+            </div>
+            <pre id="previewContent"></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <label class="section-label">Ảnh / Video đính kèm (<span id="mediaCount">0</span>)</label>
+            <button id="btnClearMedia" class="btn-link danger" type="button">Xóa hết</button>
+          </div>
+          <div id="dropZone" class="drop-zone">
+            <input id="mediaInput" type="file" accept="image/*,video/*" multiple hidden />
+            <div class="drop-zone-title">Kéo thả ảnh/video vào đây hoặc bấm để chọn</div>
+            <div class="drop-zone-sub">Ảnh #1 là ảnh bìa · bấm ◀ ▶ trên ảnh để đổi thứ tự</div>
+          </div>
+          <div id="mediaGrid" class="media-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: GROUPS & SETTINGS -->
+      <section id="tab-groups" class="tab-panel">
+        <div class="card">
+          <div class="row-between">
+            <label for="groupsText" class="section-label">Danh sách link nhóm Facebook</label>
+            <div class="btn-group-inline">
+              <button id="btnAddCurrentGroup" class="btn-link" type="button" title="Lưu nhanh link nhóm đang mở trên tab Chrome">+ Nhóm đang xem</button>
+              <button id="btnDeduplicateGroups" class="btn-link" type="button" title="Xóa các link nhóm bị trùng">Lọc trùng</button>
+              <input id="groupsFileInput" type="file" accept=".txt,.csv" hidden />
+              <button id="btnImportGroups" class="btn-link" type="button">Nhập .txt</button>
+            </div>
+          </div>
+          <textarea
+            id="groupsText"
+            rows="7"
+            placeholder="Dán mỗi dòng 1 link nhóm, ví dụ:&#10;https://www.facebook.com/groups/123456789/&#10;https://www.facebook.com/groups/mazdaclubvn/"
+          ></textarea>
+          <div class="helper-row">
+            <span id="groupStats">0 nhóm hợp lệ</span>
+            <span id="historyStats" class="hint">0 nhóm đã đăng trước đó</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <label class="section-label">Bot Telegram (Thêm link nhóm từ xa)</label>
+            <button id="btnTgSyncNow" class="btn-link" type="button">Đồng bộ ngay</button>
+          </div>
+
+          <label class="checkbox-item">
+            <input id="tgEnabled" type="checkbox" />
+            <span><strong>Bật nhận link nhóm từ Bot Telegram</strong> (chạy nền khi Chrome mở)</span>
+          </label>
+
+          <div class="field-group">
+            <label for="tgBotToken" class="field-label">Bot Token (lấy từ @BotFather)</label>
+            <div class="input-with-actions">
+              <input
+                id="tgBotToken"
+                type="password"
+                autocomplete="off"
+                placeholder="VD: 1234567890:AAH..."
+              />
+              <button id="btnTgToggleToken" class="btn-outline" type="button" title="Hiện/ẩn token">Hiện</button>
+              <button id="btnTgVerify" class="btn-outline" type="button">Kiểm tra</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="tgAllowedChats" class="field-label">Chat ID được phép (khuyên điền để bảo mật)</label>
+            <input
+              id="tgAllowedChats"
+              type="text"
+              placeholder="VD: 512345678 (để trống = nhận mọi chat; nhắn /id cho bot để lấy)"
+            />
+          </div>
+
+          <label class="checkbox-item">
+            <input id="tgReplyConfirm" type="checkbox" checked />
+            <span>Để Bot nhắn lại xác nhận trên Telegram khi nhận link</span>
+          </label>
+          <label class="checkbox-item">
+            <input id="tgNotifyEvents" type="checkbox" checked />
+            <span>Báo kết quả đăng bài &amp; cảnh báo Checkpoint/lỗi về Telegram</span>
+          </label>
+
+          <div id="tgStatusBox" class="tg-status">Chưa bật đồng bộ Telegram.</div>
+
+          <div class="tg-help">
+            <strong>Telegram:</strong> dán 1 hoặc cả danh sách link nhóm (hoặc gửi file <code>.txt</code>) ·
+            <code>/status</code> trạng thái · <code>/pause</code> tạm dừng · <code>/resume</code> chạy tiếp ·
+            <code>/loctrung</code> · <code>/post &lt;nội dung&gt;</code> · <code>/id</code>
+          </div>
+        </div>
+
+        <div class="card">
+          <label class="section-label">Nhịp thao tác &amp; giãn cách tự nhiên</label>
+
+          <div class="setting-row">
+            <div class="setting-label">
+              <span>Nghỉ sau mỗi nhóm</span>
+              <small>VD: chọn Giờ nhập 10 – 10 để 10 tiếng đăng 1 lần</small>
+            </div>
+            <div class="range-inputs">
+              <input id="delayMin" type="number" min="0.1" max="99999" step="any" value="180" />
+              <span>–</span>
+              <input id="delayMax" type="number" min="0.1" max="99999" step="any" value="360" />
+              <select id="delayUnit" class="unit-select">
+                <option value="seconds" selected>Giây</option>
+                <option value="minutes">Phút</option>
+                <option value="hours">Giờ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label">
+              <span>Nghỉ dài sau mỗi N bài thành công</span>
+              <small>Đặt 0 để tắt nghỉ dài</small>
+            </div>
+            <div class="range-inputs">
+              <input id="longBreakEvery" type="number" min="0" max="100" value="5" style="width: 58px;" />
+              <span>bài</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label">
+              <span>Thời gian nghỉ dài</span>
+              <small>Mặc định 10–15 phút (khi bật nghỉ dài)</small>
+            </div>
+            <div class="range-inputs">
+              <input id="longBreakMin" type="number" min="1" max="99999" step="any" value="10" />
+              <span>–</span>
+              <input id="longBreakMax" type="number" min="1" max="99999" step="any" value="15" />
+              <select id="longBreakUnit" class="unit-select">
+                <option value="seconds">Giây</option>
+                <option value="minutes" selected>Phút</option>
+                <option value="hours">Giờ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label">
+              <span>Bỏ qua nhóm đã đăng trong vòng</span>
+              <small>0 = chỉ đăng 1 lần duy nhất; VD: 9 = sau 9 giờ được đăng lại</small>
+            </div>
+            <div class="range-inputs">
+              <input id="skipCooldownHours" type="number" min="0" max="720" step="any" value="0" style="width: 58px;" />
+              <span>giờ</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label">
+              <span>Khung giờ hoạt động</span>
+              <small>Ngoài giờ này sẽ tự ngủ chờ tới giờ mở lại</small>
+            </div>
+            <div class="range-inputs">
+              <input id="activeStart" type="time" value="07:00" class="time-input" />
+              <span>–</span>
+              <input id="activeEnd" type="time" value="22:30" class="time-input" />
+            </div>
+          </div>
+
+          <div class="checkbox-list">
+            <label class="checkbox-item">
+              <input id="optActiveHours" type="checkbox" checked />
+              <span>Chỉ đăng bài trong khung giờ hoạt động ở trên (tránh đăng ban đêm)</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="optAutoActivateTab" type="checkbox" checked />
+              <span>Tự khôi phục &amp; đưa tab Facebook lên trước khi đến giờ đăng</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="optSmoothBrowse" type="checkbox" checked />
+              <span>Lướt cuộn nhẹ trang nhóm trước khi mở khung đăng bài (5–12 giây)</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="optBuySell" type="checkbox" checked />
+              <span>Hỗ trợ nhóm Mua bán (tự chuyển sang tab Thảo luận)</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="optAutoJoin" type="checkbox" checked />
+              <span>Nếu chưa vào nhóm: tự bấm "Tham gia nhóm", bỏ qua đợt này để đăng ở đợt sau</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="optSkipPosted" type="checkbox" checked />
+              <span>Tự bỏ qua các nhóm đã đăng trước đó</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="optLoopForever" type="checkbox" />
+              <span>Tự lặp lại từ đầu khi đăng hết danh sách (chỉ ở chế độ Tự động chậm rãi)</span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+          <div class="row-between">
+            <span class="hint">Sao lưu cấu hình &amp; lịch sử</span>
+            <div class="btn-group-inline">
+              <input id="backupFileInput" type="file" accept=".json" hidden />
+              <button id="btnExportBackup" class="btn-outline" type="button" title="Xuất file sao lưu JSON (không gồm Bot Token)">Sao lưu</button>
+              <button id="btnImportBackup" class="btn-outline" type="button" title="Khôi phục từ file JSON">Khôi phục</button>
+              <button id="btnResetHistory" class="btn-outline danger" type="button">Xóa lịch sử</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: RUN & LOGS -->
+      <section id="tab-run" class="tab-panel">
+        <div class="card">
+          <div class="row-between">
+            <label class="section-label">Tab Chrome đang điều khiển (1 tab)</label>
+            <button id="btnBindCurrentTab" class="btn-link" type="button">Chọn tab hiện tại</button>
+          </div>
+          <div id="tabInfo" class="tab-info">Sẽ tự dùng tab Facebook đang mở khi bấm Bắt đầu.</div>
+
+          <div class="progress-wrap">
+            <div class="row-between">
+              <span id="progressText">Tiến độ: 0 / 0</span>
+              <div class="btn-group-inline">
+                <span id="countdownText" class="countdown"></span>
+                <button id="btnSkipWait" class="btn-link hidden" type="button" title="Bỏ qua thời gian chờ và đăng ngay">Đăng ngay</button>
+              </div>
+            </div>
+            <div class="progress-bar">
+              <div id="progressFill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-pill stat-ok"><span id="statPosted">0</span><small>Đã đăng</small></div>
+            <div class="stat-pill stat-pending"><span id="statPending">0</span><small>Chờ duyệt</small></div>
+            <div class="stat-pill stat-skip"><span id="statSkipped">0</span><small>Bỏ qua</small></div>
+            <div class="stat-pill stat-fail"><span id="statFailed">0</span><small>Lỗi</small></div>
+          </div>
+        </div>
+
+        <!-- Interactive Action Prompt (Assisted Mode / Checkpoint Pause) -->
+        <div id="actionPrompt" class="prompt-card hidden">
+          <div id="promptTitle" class="prompt-title"></div>
+          <div id="promptDesc" class="prompt-desc"></div>
+          <div class="prompt-actions">
+            <button id="btnPromptConfirm" class="btn btn-primary" type="button">Tiếp tục</button>
+            <button id="btnPromptSkip" class="btn btn-outline" type="button">Bỏ qua nhóm này</button>
+          </div>
+        </div>
+
+        <div class="card log-card">
+          <div class="row-between">
+            <label class="section-label">Nhật ký chạy</label>
+            <div class="btn-group-inline">
+              <button id="btnExportCsv" class="btn-link" type="button">Xuất CSV</button>
+              <button id="btnClearLog" class="btn-link" type="button">Xóa log</button>
+            </div>
+          </div>
+          <div id="logList" class="log-list">
+            <div class="log-empty">Chưa có nhật ký. Hãy nạp bài viết, chọn ảnh, dán link nhóm rồi bấm Bắt đầu.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom Controls -->
+    <footer class="footer">
+      <button id="btnStartPause" class="btn btn-primary btn-grow" type="button">▶ Bắt đầu</button>
+      <button id="btnStop" class="btn btn-danger" type="button" disabled>⏹ Dừng</button>
+    </footer>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

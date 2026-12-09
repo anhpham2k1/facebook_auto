@@ -1,0 +1,15 @@
+{
+  "name": "fb-group-auto-poster",
+  "version": "1.0.0",
+  "description": "Tool tu dong dang bai + anh len danh sach nhom Facebook bang 1 tab Chrome co san qua CDP",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dry-run": "node src/index.js --dry-run",
+    "reset-history": "node src/index.js --reset-history"
+  },
+  "dependencies": {
+    "playwright-core": "^1.52.0"
+  }
+}
